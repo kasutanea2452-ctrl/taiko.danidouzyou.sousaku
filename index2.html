@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>太鼓の達人風 段位道場 管理・合否判定システム</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap');
+
+  :root {
+    --bg-dark: #160905;
+    --bg-wood: #2a120a;
+    --gold: #f5c542;
+    --gold-light: #fff0a8;
+    --gold-dark: #9e7316;
+    --crimson: #b81d13;
+    --crimson-bright: #e62e25;
+    --parchment: #f4ebd9;
+    --parchment-dark: #e2d1b3;
+    --ink: #231712;
+    --oni-pink: #d81b60;
+    --oni-border: #ff6090;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    background-color: var(--bg-dark);
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(184, 29, 19, 0.25) 0%, transparent 60%),
+      repeating-linear-gradient(45deg, rgba(245, 197, 66, 0.03) 0px, rgba(245, 197, 66, 0.03) 2px, transparent 2px, transparent 12px),
+      repeating-linear-gradient(-45deg, rgba(245, 197, 66, 0.03) 0px, rgba(245, 197, 66, 0.03) 2px, transparent 2px, transparent 12px);
+    color: #fff;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* ヘッダー */
+  header {
+    background: linear-gradient(180deg, #3b0d08 0%, #1d0704 100%);
+    border-bottom: 4px solid var(--gold);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8);
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .title-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .taiko-emblem {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ff5247 0%, #c61a0f 75%, #7a0c05 100%);
+    border: 4px solid var(--gold);
+    box-shadow: 0 0 15px rgba(245, 197, 66, 0.5), inset 0 0 8px rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 900;
+    font-size: 24px;
+    color: #fff;
+    text-shadow: 0 2px 4px #000;
+  }
+
+  .title-text h1 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.6rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    background: linear-gradient(180deg, #fff6cc 0%, #f5c542 50%, #c98f18 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.9));
+  }
+
+  .title-text p {
+    font-size: 0.82rem;
+    color: #e0c9a6;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-sound, .btn-nav {
+    background: linear-gradient(180deg, #4a2315 0%, #2b1209 100%);
+    color: var(--gold-light);
+    border: 2px solid var(--gold-dark);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-sound:hover, .btn-nav:hover {
+    border-color: var(--gold);
+    transform: translateY(-1px);
+  }
+
+  .btn-nav.active {
+    background: linear-gradient(180deg, var(--crimson-bright) 0%, #8f110a 100%);
+    border-color: var(--gold);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(230, 46, 37, 0.6);
+  }
+
+  /* メインコンテナ */
+  .container {
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 20px;
+  }
+
+  /* 級位選択バー（5級〜1級） */
+  .rank-selector-bar {
+    background: rgba(34, 15, 9, 0.9);
+    border: 2px solid var(--gold-dark);
+    border-radius: 14px;
+    padding: 14px 20px;
+    margin-bottom: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+  }
+
+  .rank-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .rank-tab {
+    position: relative;
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.15rem;
+    font-weight: 900;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: all 0.18s;
+    color: #fff;
+    text-shadow: 0 2px 3px rgba(0,0,0,0.8);
+  }
+
+  .rank-tab[data-rank="5kyu"] { background: linear-gradient(180deg, #2e7d32, #1b5e20); border-color: #66bb6a; }
+  .rank-tab[data-rank="4kyu"] { background: linear-gradient(180deg, #1565c0, #0d47a1); border-color: #42a5f5; }
+  .rank-tab[data-rank="3kyu"] { background: linear-gradient(180deg, #6d4c41, #3e2723); border-color: #a1887f; }
+  .rank-tab[data-rank="2kyu"] { background: linear-gradient(180deg, #546e7a, #263238); border-color: #cfd8dc; }
+  .rank-tab[data-rank="1kyu"] { background: linear-gradient(180deg, #d49b17, #7a5204); border-color: #ffe082; }
+
+  .rank-tab.active {
+    transform: scale(1.06);
+    box-shadow: 0 0 18px rgba(245, 197, 66, 0.8);
+    outline: 2px solid #fff;
+  }
+
+  /* フェーズ切替タブ */
+  .phase-switcher {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .phase-btn {
+    background: linear-gradient(180deg, #2e170f 0%, #1c0c07 100%);
+    border: 2px solid var(--gold-dark);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: #d8c3a5;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .phase-btn .phase-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--gold);
+    margin-bottom: 3px;
+  }
+
+  .phase-btn .phase-main {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.15rem;
+    font-weight: 900;
+  }
+
+  .phase-btn.active {
+    background: linear-gradient(180deg, #8c160f 0%, #4d0905 100%);
+    border: 3px solid var(--gold);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(245, 197, 66, 0.35);
+  }
+
+  /* 巻物風カードパネル */
+  .scroll-panel {
+    background: var(--parchment);
+    background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(212,191,154,0.3) 100%);
+    color: var(--ink);
+    border: 4px solid var(--gold-dark);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.75), inset 0 0 24px rgba(139, 101, 46, 0.25);
+    position: relative;
+  }
+
+  .panel-header {
+    border-bottom: 3px double #9e7316;
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-header h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.45rem;
+    font-weight: 900;
+    color: #5e110a;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .wood-tag {
+    background: linear-gradient(180deg, #c68b38, #8c5a19);
+    color: #fff;
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #4a2d08;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  .oni-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(180deg, #e91e63, #ad1457);
+    color: #fff;
+    font-weight: 900;
+    font-size: 0.85rem;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 2px solid #ff80ab;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  }
+
+  /* 壱ノ巻：課題曲＆合格条件入力グリッド */
+  .setup-songs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+
+  .song-setup-card {
+    background: #fffaf0;
+    border: 2px solid #bfa06a;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+  }
+
+  .song-setup-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .song-num-label {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 900;
+    font-size: 1.1rem;
+    color: #8c160f;
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #4a3525;
+    margin-bottom: 4px;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 1rem;
+    font-weight: 800;
+    font-family: inherit;
+    border: 2px solid #b5945b;
+    border-radius: 8px;
+    background: #fff;
+    color: #1f140e;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: var(--crimson);
+    box-shadow: 0 0 0 3px rgba(184, 29, 19, 0.2);
+  }
+
+  /* 合格条件設定エリア */
+  .conditions-setup-box {
+    background: #efe2c8;
+    border: 2px solid #b5945b;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 24px;
+  }
+
+  .conditions-setup-box h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.15rem;
+    color: #5e110a;
+    margin-bottom: 14px;
+  }
+
+  .cond-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+
+  .cond-item-card {
+    background: #fffdf8;
+    border: 2px solid #c9ad7c;
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .cond-item-title {
+    font-weight: 900;
+    font-size: 0.95rem;
+    color: #2c1a10;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .cond-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 0.84rem;
+    font-weight: 800;
+  }
+
+  .cond-row input {
+    width: 95px;
+    padding: 6px 8px;
+    border: 2px solid #b5945b;
+    border-radius: 6px;
+    font-weight: 900;
+    text-align: right;
+    font-size: 0.95rem;
+  }
+
+  .tag-red { color: #c61a0f; }
+  .tag-gold { color: #b57c00; }
+
+  .btn-primary-large {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px 24px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(180deg, #e62e25 0%, #99110a 100%);
+    border: 3px solid var(--gold);
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(153, 17, 10, 0.45);
+    transition: all 0.18s;
+    text-align: center;
+  }
+
+  .btn-primary-large:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(230, 46, 37, 0.65);
+  }
+
+  /* 弐ノ巻：段位挑戦フェーズ レイアウト */
+  .challenge-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+
+  @media (max-width: 920px) {
+    .challenge-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* 左側：リアルタイム合格条件＆減算ゲージモニター */
+  .monitor-panel {
+    background: linear-gradient(180deg, #26110a 0%, #170905 100%);
+    color: #fff;
+    border: 3px solid var(--gold);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.75);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+
+  .monitor-panel.cracked {
+    border-color: #777;
+    box-shadow: inset 0 0 40px rgba(255, 0, 0, 0.45);
+  }
+
+  .crack-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(115deg, transparent 48%, rgba(255,255,255,0.45) 49.5%, rgba(0,0,0,0.8) 50.5%, transparent 52%),
+      linear-gradient(25deg, transparent 35%, rgba(255,255,255,0.35) 36%, transparent 37%),
+      linear-gradient(160deg, transparent 62%, rgba(255,255,255,0.4) 63%, transparent 64%);
+    z-index: 5;
+  }
+
+  .monitor-panel.cracked .crack-overlay {
+    display: block;
+  }
+
+  .monitor-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--gold);
+    border-bottom: 2px solid rgba(245, 197, 66, 0.4);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .gauge-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(245, 197, 66, 0.35);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .gauge-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+
+  .gauge-name {
+    font-weight: 900;
+    font-size: 0.92rem;
+    color: #ffe8b3;
+  }
+
+  .gauge-rule {
+    font-size: 0.78rem;
+    color: #d4b98c;
+  }
+
+  .gauge-numbers {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+    font-weight: 900;
+  }
+
+  .gauge-bar-wrap {
+    position: relative;
+    height: 18px;
+    background: #0d0503;
+    border: 2px solid #6b4e1e;
+    border-radius: 9px;
+    overflow: hidden;
+  }
+
+  .gauge-bar-fill {
+    height: 100%;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s;
+  }
+
+  .fill-soul {
+    background: linear-gradient(90deg, #e65100, #ff9800, #ffeb3b);
+  }
+  .fill-soul.gold-clear {
+    background: linear-gradient(90deg, #ffd54f, #fff59d, #ffca28);
+    box-shadow: 0 0 10px #ffd54f;
+  }
+
+  .fill-sub-safe {
+    background: linear-gradient(90deg, #2e7d32, #66bb6a, #a5d6a7);
+  }
+  .fill-sub-warn {
+    background: linear-gradient(90deg, #ef6c00, #ffa726);
+  }
+  .fill-sub-danger {
+    background: linear-gradient(90deg, #b71c1c, #ef5350);
+  }
+  .fill-sub-dead {
+    width: 0% !important;
+  }
+
+  .gold-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #fff;
+    box-shadow: 0 0 6px #ffd700;
+    z-index: 2;
+  }
+
+  .status-pill {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 900;
+  }
+  .pill-gold { background: #f5c542; color: #2b1800; }
+  .pill-red { background: #e53935; color: #fff; }
+  .pill-fail { background: #424242; color: #ff8a80; border: 1px solid #ff5252; }
+
+  /* 右側：1曲ずつステップ進行する入力エリア */
+  .step-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .step-tab {
+    background: #e5d4b7;
+    border: 2px solid #a88754;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .step-tab.active {
+    background: linear-gradient(180deg, #b81d13 0%, #7a0e08 100%);
+    border-color: var(--gold);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(184, 29, 19, 0.4);
+  }
+
+  .step-tab.done:not(.active) {
+    background: #d5e6d2;
+    border-color: #4caf50;
+  }
+
+  .step-tab-num {
+    font-size: 0.8rem;
+    font-weight: 900;
+  }
+
+  .step-tab-song {
+    font-size: 0.95rem;
+    font-weight: 900;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .current-song-banner {
+    background: linear-gradient(90deg, #3b130b 0%, #5c1c10 100%);
+    color: #fff;
+    border: 3px solid var(--gold);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .current-song-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: var(--gold-light);
+  }
+
+  .split-input-box {
+    background: #fffcf5;
+    border: 2px solid #b5945b;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+
+  .split-box-header {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.08rem;
+    font-weight: 900;
+    color: #7a120b;
+    border-bottom: 2px solid #e6d5b8;
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .soul-input-flex {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .soul-slider {
+    flex: 1;
+    min-width: 200px;
+    accent-color: #e62e25;
+    height: 10px;
+    cursor: pointer;
+  }
+
+  .soul-num-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 900;
+    font-size: 1.2rem;
+  }
+
+  .soul-num-wrap input {
+    width: 90px;
+    padding: 8px;
+    font-size: 1.25rem;
+    font-weight: 900;
+    text-align: center;
+    border: 2px solid #b5945b;
+    border-radius: 8px;
+  }
+
+  .soul-gain-preview {
+    font-size: 0.88rem;
+    font-weight: 900;
+    color: #b81d13;
+    background: #fff0cc;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid #e0b84c;
+  }
+
+  .score-inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+  }
+
+  .judge-field {
+    background: #f7efe0;
+    border: 2px solid #cbb082;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .judge-field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  .lbl-score { color: #3e2723; }
+  .lbl-ryo { color: #d87a00; }
+  .lbl-ka { color: #1976d2; }
+  .lbl-fuka { color: #c62828; }
+  .lbl-renda { color: #6a1b9a; }
+
+  .judge-field input {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 1.15rem;
+    font-weight: 900;
+    border: 2px solid #b5945b;
+    border-radius: 8px;
+    background: #fff;
+    text-align: right;
+  }
+
+  .judge-field input:focus {
+    outline: none;
+    border-color: var(--crimson);
+  }
+
+  .step-nav-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn-step {
+    padding: 12px 22px;
+    font-size: 1rem;
+    font-weight: 900;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 2px solid #8c6222;
+    background: linear-gradient(180deg, #f5e6c8, #dcc396);
+    color: #2c1a0e;
+    transition: all 0.15s;
+  }
+
+  .btn-step:hover:not(:disabled) {
+    background: linear-gradient(180deg, #fff3db, #e8d2a6);
+    transform: translateY(-1px);
+  }
+
+  .btn-step:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-step-next {
+    background: linear-gradient(180deg, #2e7d32 0%, #1b5e20 100%);
+    color: #fff;
+    border-color: #a5d6a7;
+  }
+
+  .btn-judge-final {
+    background: linear-gradient(180deg, #ff3d00 0%, #b71c1c 100%);
+    color: #fff;
+    border: 3px solid var(--gold);
+    padding: 14px 28px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.15rem;
+    font-weight: 900;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(183, 28, 28, 0.5);
+  }
+
+  /* 合否結果モーダル演出 */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.86);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.show {
+    display: flex;
+  }
+
+  .result-modal {
+    background: var(--parchment);
+    border: 5px solid var(--gold);
+    border-radius: 20px;
+    max-width: 620px;
+    width: 100%;
+    padding: 30px 24px;
+    text-align: center;
+    color: var(--ink);
+    box-shadow: 0 0 50px rgba(245, 197, 66, 0.6);
+    position: relative;
+  }
+
+  .stamp-box {
+    margin: 18px auto;
+    padding: 18px 32px;
+    display: inline-block;
+    border-radius: 16px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 3.2rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    transform: scale(0.3) rotate(-8deg);
+    opacity: 0;
+    transition: all 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .stamp-box.stamped {
+    transform: scale(1) rotate(-3deg);
+    opacity: 1;
+  }
+
+  .stamp-gold {
+    background: radial-gradient(circle, #fff8dc, #ffd54f);
+    color: #b81d13;
+    border: 6px solid #d49b17;
+    box-shadow: 0 0 30px rgba(255, 215, 0, 0.9);
+  }
+
+  .stamp-red {
+    background: radial-gradient(circle, #ffebee, #ef5350);
+    color: #fff;
+    border: 6px solid #8e0000;
+    text-shadow: 0 3px 6px rgba(0,0,0,0.6);
+    box-shadow: 0 0 25px rgba(229, 57, 53, 0.8);
+  }
+
+  .stamp-fail {
+    background: #37474f;
+    color: #cfd8dc;
+    border: 6px solid #263238;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+  }
+
+  .result-summary-list {
+    text-align: left;
+    background: #fffaf0;
+    border: 2px solid #c9ad7c;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 16px 0 22px;
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+
+  .history-table-wrap {
+    overflow-x: auto;
+  }
+
+  table.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fffdf8;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  table.history-table th, table.history-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #d9c5a0;
+    text-align: left;
+    font-size: 0.9rem;
+  }
+
+  table.history-table th {
+    background: #4a2315;
+    color: var(--gold-light);
+    font-weight: 900;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-box">
+    <div class="taiko-emblem">段</div>
+    <div class="title-text">
+      <h1>段位道場 成績管理・合否判定帳</h1>
+      <p>五級〜一級 ／ 難易度「おに」限定 ／ 魂1曲100%で全体+35%進行</p>
+    </div>
+  </div>
+  <div class="header-controls">
+    <button class="btn-sound" id="btnSoundToggle" onclick="toggleSound()">🔊 和太鼓音：ON</button>
+    <button class="btn-nav" onclick="resetCurrentChallenge()">↺ 現在の挑戦をリセット</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- 5級〜1級 選択バー -->
+  <div class="rank-selector-bar">
+    <div style="font-weight: 900; color: var(--gold-light); font-size: 1rem;">▼ 挑戦する級位を選択：</div>
+    <div class="rank-tabs" id="rankTabs">
+      <button class="rank-tab active" data-rank="5kyu" onclick="selectRank('5kyu')">五級</button>
+      <button class="rank-tab" data-rank="4kyu" onclick="selectRank('4kyu')">四級</button>
+      <button class="rank-tab" data-rank="3kyu" onclick="selectRank('3kyu')">三級</button>
+      <button class="rank-tab" data-rank="2kyu" onclick="selectRank('2kyu')">二級</button>
+      <button class="rank-tab" data-rank="1kyu" onclick="selectRank('1kyu')">一級</button>
+    </div>
+  </div>
+
+  <!-- フェーズ切替タブ -->
+  <div class="phase-switcher">
+    <button class="phase-btn active" id="tabPhase1" onclick="switchPhase(1)">
+      <span class="phase-sub">壱ノ巻</span>
+      <span class="phase-main">課題曲・合格条件入力</span>
+    </button>
+    <button class="phase-btn" id="tabPhase2" onclick="switchPhase(2)">
+      <span class="phase-sub">弐ノ巻</span>
+      <span class="phase-main">段位挑戦（1曲ずつ入力）</span>
+    </button>
+    <button class="phase-btn" id="tabPhase3" onclick="switchPhase(3)">
+      <span class="phase-sub">参ノ巻</span>
+      <span class="phase-main">過去の挑戦履歴</span>
+    </button>
+  </div>
+
+  <!-- ==========================================
+       壱ノ巻：課題曲＆合格条件入力フェーズ
+  =========================================== -->
+  <section id="phase1Panel" class="scroll-panel">
+    <div class="panel-header">
+      <h2>
+        <span class="wood-tag">壱ノ巻</span>
+        <span id="p1RankTitle">五級</span> の課題曲・合格条件設定
+      </h2>
+      <span class="oni-badge">👹 難易度：おに限定</span>
+    </div>
+
+    <div class="setup-songs-grid" id="setupSongsGrid"></div>
+
+    <div class="conditions-setup-box">
+      <h3>📜 合格条件の設定（魂ゲージは1曲100%＝全体+35%進行）</h3>
+      <div class="cond-grid">
+        <div class="cond-item-card">
+          <div class="cond-item-title">
+            <span>🔥 全体魂ゲージ進行度</span>
+            <span>以上</span>
+          </div>
+          <div class="cond-row">
+            <span class="tag-red">赤合格ライン (%)</span>
+            <input type="number" id="condSoulRed" min="1" max="105" step="0.5" onchange="saveSetupFromInputs()">
+          </div>
+          <div class="cond-row">
+            <span class="tag-gold">金合格ライン (%)</span>
+            <input type="number" id="condSoulGold" min="1" max="105" step="0.5" onchange="saveSetupFromInputs()">
+          </div>
+        </div>
+
+        <div class="cond-item-card">
+          <div class="cond-item-title">
+            <span>💧 可の数（減算方式）</span>
+            <span>未満</span>
+          </div>
+          <div class="cond-row">
+            <span class="tag-red">赤合格上限 (未満)</span>
+            <input type="number" id="condKaRed" min="1" max="9999" onchange="saveSetupFromInputs()">
+          </div>
+          <div class="cond-row">
+            <span class="tag-gold">金合格上限 (未満)</span>
+            <input type="number" id="condKaGold" min="1" max="9999" onchange="saveSetupFromInputs()">
+          </div>
+        </div>
+
+        <div class="cond-item-card">
+          <div class="cond-item-title">
+            <span>💥 不可の数（減算方式）</span>
+            <span>未満</span>
+          </div>
+          <div class="cond-row">
+            <span class="tag-red">赤合格上限 (未満)</span>
+            <input type="number" id="condFukaRed" min="1" max="999" onchange="saveSetupFromInputs()">
+          </div>
+          <div class="cond-row">
+            <span class="tag-gold">金合格上限 (未満)</span>
+            <input type="number" id="condFukaGold" min="1" max="999" onchange="saveSetupFromInputs()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary-large" onclick="startChallengePhase()">
+      🥁 この課題曲で段位に挑戦する（弐ノ巻へ）
+    </button>
+  </section>
+
+  <!-- ==========================================
+       弐ノ巻：段位挑戦フェーズ（1曲ずつステップ進行）
+  =========================================== -->
+  <section id="phase2Panel" class="scroll-panel hidden">
+    <div class="panel-header">
+      <h2>
+        <span class="wood-tag">弐ノ巻</span>
+        <span id="p2RankTitle">五級</span> 段位挑戦・リアルタイム判定
+      </h2>
+      <span class="oni-badge">👹 全曲：おに</span>
+    </div>
+
+    <div class="challenge-layout">
+      <!-- 左側：合格条件＆可・不可の減算方式ゲージ -->
+      <aside class="monitor-panel" id="monitorPanel">
+        <div class="crack-overlay"></div>
+        <div class="monitor-title">
+          <span>📊 合格条件モニター</span>
+          <span id="liveOverallBadge" class="status-pill pill-red">挑戦中</span>
+        </div>
+
+        <!-- 1. 全体魂ゲージ（各曲100%で+35%進行） -->
+        <div class="gauge-card">
+          <div class="gauge-header">
+            <span class="gauge-name">🔥 全体魂ゲージ（1曲100%＝+35%）</span>
+            <span class="gauge-rule" id="lblRuleSoul">赤:70% / 金:95%</span>
+          </div>
+          <div class="gauge-numbers">
+            <span id="valSoulNow">0.0%</span>
+            <span id="pillSoul" class="status-pill pill-fail">未達</span>
+          </div>
+          <div class="gauge-bar-wrap">
+            <div class="gold-marker" id="markSoulGold" style="left: 90%;"></div>
+            <div class="gauge-bar-fill fill-soul" id="barSoul" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- 2. 可の数（減算方式） -->
+        <div class="gauge-card">
+          <div class="gauge-header">
+            <span class="gauge-name">💧 可の許容ゲージ（減算式）</span>
+            <span class="gauge-rule" id="lblRuleKa">赤:80未満 / 金:45未満</span>
+          </div>
+          <div class="gauge-numbers">
+            <span id="valKaRemain">残り許容: 80 個 (現在 0)</span>
+            <span id="pillKa" class="status-pill pill-gold">金圏内</span>
+          </div>
+          <div class="gauge-bar-wrap">
+            <div class="gold-marker" id="markKaGold" style="left: 50%;"></div>
+            <div class="gauge-bar-fill fill-sub-safe" id="barKa" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- 3. 不可の数（減算方式） -->
+        <div class="gauge-card">
+          <div class="gauge-header">
+            <span class="gauge-name">💥 不可の許容ゲージ（減算式）</span>
+            <span class="gauge-rule" id="lblRuleFuka">赤:15未満 / 金:6未満</span>
+          </div>
+          <div class="gauge-numbers">
+            <span id="valFukaRemain">残り許容: 15 個 (現在 0)</span>
+            <span id="pillFuka" class="status-pill pill-gold">金圏内</span>
+          </div>
+          <div class="gauge-bar-wrap">
+            <div class="gold-marker" id="markFukaGold" style="left: 60%;"></div>
+            <div class="gauge-bar-fill fill-sub-safe" id="barFuka" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <div style="font-size: 0.78rem; color: #d8c3a5; margin-top: 8px; line-height: 1.5;">
+          ※魂ゲージは各曲の入力値×0.35（100%達成で+35%、3曲満タンで105%）で加算されます。<br>
+          ※「可」「不可」を入力すると許容残量ゲージが減少し、上限到達でひび割れが入ります。
+        </div>
+      </aside>
+
+      <!-- 右側：1曲ずつステップ進行する入力フォーム -->
+      <div>
+        <div class="step-tabs">
+          <div class="step-tab active" id="stepTab0" onclick="goToSongStep(0)">
+            <div class="step-tab-num">第1曲</div>
+            <div class="step-tab-song" id="stepTabName0">課題曲1</div>
+          </div>
+          <div class="step-tab" id="stepTab1" onclick="goToSongStep(1)">
+            <div class="step-tab-num">第2曲</div>
+            <div class="step-tab-song" id="stepTabName1">課題曲2</div>
+          </div>
+          <div class="step-tab" id="stepTab2" onclick="goToSongStep(2)">
+            <div class="step-tab-num">第3曲</div>
+            <div class="step-tab-song" id="stepTabName2">課題曲3</div>
+          </div>
+        </div>
+
+        <div class="current-song-banner">
+          <div>
+            <div style="font-size: 0.82rem; color: #ffd54f; font-weight: 800;" id="currentSongStepLabel">第1曲目 挑戦中</div>
+            <div class="current-song-title" id="currentSongTitle">課題曲タイトル</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="oni-badge">👹 おに</span>
+            <span style="background: #000; color: #ffd54f; padding: 4px 12px; border-radius: 16px; font-weight: 900; border: 1px solid #ffd54f;" id="currentSongStars">★7</span>
+          </div>
+        </div>
+
+        <!-- 分離エリア①：魂ゲージ入力 -->
+        <div class="split-input-box">
+          <div class="split-box-header">
+            <span>🔥 【入力①】この曲終了時の魂ゲージ（%）</span>
+            <span class="soul-gain-preview" id="soulGainPreview">全体へ +0.0% 進行</span>
+          </div>
+          <div class="soul-input-flex">
+            <input type="range" class="soul-slider" id="inputSoulRange" min="0" max="100" step="1" value="0" oninput="syncSoulInput('range')">
+            <div class="soul-num-wrap">
+              <input type="number" id="inputSoulNum" min="0" max="100" step="1" value="0" oninput="syncSoulInput('num')">
+              <span>%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分離エリア②：曲ごとのスコア・判定内訳入力 -->
+        <div class="split-input-box">
+          <div class="split-box-header">
+            <span>🥁 【入力②】この曲のスコア・判定内訳</span>
+          </div>
+          <div class="score-inputs-grid">
+            <div class="judge-field">
+              <label class="lbl-score">スコア（記録用・点）</label>
+              <input type="number" id="inputScore" min="0" step="10" value="0" oninput="onSongDataChange()">
+            </div>
+            <div class="judge-field">
+              <label class="lbl-ryo">良（個）</label>
+              <input type="number" id="inputRyo" min="0" value="0" oninput="onSongDataChange()">
+            </div>
+            <div class="judge-field">
+              <label class="lbl-ka">💧 可（減算対象）</label>
+              <input type="number" id="inputKa" min="0" value="0" oninput="onSongDataChange()">
+            </div>
+            <div class="judge-field">
+              <label class="lbl-fuka">💥 不可（減算対象）</label>
+              <input type="number" id="inputFuka" min="0" value="0" oninput="onSongDataChange()">
+            </div>
+            <div class="judge-field">
+              <label class="lbl-renda">連打数（打）</label>
+              <input type="number" id="inputRenda" min="0" value="0" oninput="onSongDataChange()">
+            </div>
+          </div>
+        </div>
+
+        <div class="step-nav-footer">
+          <button class="btn-step" id="btnPrevSong" onclick="goToSongStep(currentStep - 1)">◀ 前の曲へ戻る</button>
+          <button class="btn-step btn-step-next" id="btnNextSong" onclick="goToSongStep(currentStep + 1)">次の曲のスコアを入力 ▶</button>
+          <button class="btn-judge-final hidden" id="btnFinalJudge" onclick="executeFinalJudge()">🏆 3曲完了！合否判定へ</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       参ノ巻：挑戦履歴フェーズ
+  =========================================== -->
+  <section id="phase3Panel" class="scroll-panel hidden">
+    <div class="panel-header">
+      <h2>
+        <span class="wood-tag">参ノ巻</span>
+        過去の段位挑戦記録
+      </h2>
+      <button class="btn-step" onclick="clearHistory()" style="padding: 6px 14px; font-size: 0.85rem;">🗑 履歴を全消去</button>
+    </div>
+    <div class="history-table-wrap">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>日時</th>
+            <th>級位</th>
+            <th>判定結果</th>
+            <th>全体魂ゲージ</th>
+            <th>良 / 可 / 不可</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody">
+          <tr><td colspan="5" style="text-align:center; padding: 24px;">まだ挑戦履歴がありません。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<!-- 合否発表モーダル -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="result-modal">
+    <h2 style="font-family: 'Noto Serif JP', serif; font-size: 1.5rem; color: #5e110a;" id="modalRankTitle">五級 段位認定結果</h2>
+    <div class="stamp-box" id="modalStamp">合格</div>
+    <div class="result-summary-list" id="modalSummary"></div>
+    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <button class="btn-step" onclick="closeResultModal()">画面を閉じる</button>
+      <button class="btn-step btn-step-next" onclick="closeResultModal(); switchPhase(3);">参ノ巻（履歴）を見る</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SOUL_PER_100 = 35; // 1曲100%達成で全体+35%進行
+
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('btnSoundToggle').textContent = soundEnabled ? '🔊 和太鼓音：ON' : '🔇 和太鼓音：OFF';
+  }
+
+  function playDon() {
+    if (!soundEnabled) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.25);
+    gain.gain.setValueAtTime(0.7, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
+
+  function playKa() {
+    if (!soundEnabled) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+    gain.gain.setValueAtTime(0.45, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
+  function playJudgeFanfare(resultType) {
+    if (!soundEnabled) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    if (resultType === 'fail') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.linearRampToValueAtTime(75, now + 0.7);
+      gain.gain.setValueAtTime(0.4, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.75);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.75);
+    } else {
+      const notes = resultType === 'gold' ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25, 880];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.35, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.11 + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.45);
+      });
+    }
+  }
+
+  // 5級〜1級 デフォルト設定（スコア条件なし）
+  const DEFAULT_RANKS = {
+    '5kyu': {
+      name: '五級',
+      songs: [
+        { title: '夏祭り', stars: 6 },
+        { title: '千本桜', stars: 7 },
+        { title: '紅蓮華', stars: 7 }
+      ],
+      cond: {
+        soulRed: 70, soulGold: 95,
+        kaRed: 80, kaGold: 45,
+        fukaRed: 15, fukaGold: 6
+      }
+    },
+    '4kyu': {
+      name: '四級',
+      songs: [
+        { title: '夜に駆ける', stars: 7 },
+        { title: '残酷な天使のテーゼ', stars: 7 },
+        { title: 'さいたま2000', stars: 7 }
+      ],
+      cond: {
+        soulRed: 75, soulGold: 98,
+        kaRed: 65, kaGold: 35,
+        fukaRed: 12, fukaGold: 5
+      }
+    },
+    '3kyu': {
+      name: '三級',
+      songs: [
+        { title: 'エンジェル ドリーム', stars: 8 },
+        { title: 'KAGEKIYO', stars: 8 },
+        { title: '恋文2000', stars: 8 }
+      ],
+      cond: {
+        soulRed: 80, soulGold: 100,
+        kaRed: 50, kaGold: 25,
+        fukaRed: 10, fukaGold: 4
+      }
+    },
+    '2kyu': {
+      name: '二級',
+      songs: [
+        { title: '百花繚乱', stars: 8 },
+        { title: 'Black Rose Apostle', stars: 8 },
+        { title: 'きたさいたま2000', stars: 9 }
+      ],
+      cond: {
+        soulRed: 85, soulGold: 102,
+        kaRed: 40, kaGold: 20,
+        fukaRed: 8, fukaGold: 3
+      }
+    },
+    '1kyu': {
+      name: '一級',
+      songs: [
+        { title: 'Ignis Danse', stars: 9 },
+        { title: 'サイクル・オブ・リバース', stars: 9 },
+        { title: '紅', stars: 9 }
+      ],
+      cond: {
+        soulRed: 90, soulGold: 105,
+        kaRed: 30, kaGold: 15,
+        fukaRed: 6, fukaGold: 2
+      }
+    }
+  };
+
+  let rankConfigs = JSON.parse(localStorage.getItem('taiko_dojo_ranks_v4')) || JSON.parse(JSON.stringify(DEFAULT_RANKS));
+  let historyLogs = JSON.parse(localStorage.getItem('taiko_dojo_history_v4')) || [];
+
+  let currentRankKey = '5kyu';
+  let currentPhase = 1;
+  let currentStep = 0;
+  let challengeData = createEmptyChallenge();
+
+  function createEmptyChallenge() {
+    return [
+      { soul: 0, score: 0, ryo: 0, ka: 0, fuka: 0, renda: 0, touched: false },
+      { soul: 0, score: 0, ryo: 0, ka: 0, fuka: 0, renda: 0, touched: false },
+      { soul: 0, score: 0, ryo: 0, ka: 0, fuka: 0, renda: 0, touched: false }
+    ];
+  }
+
+  function saveConfigs() {
+    localStorage.setItem('taiko_dojo_ranks_v4', JSON.stringify(rankConfigs));
+  }
+
+  function calcTotalSoulProgress() {
+    // 各曲の魂ゲージ(0〜100%)に対して、100%で+35%進行（3曲合計最大105%）
+    return challengeData.reduce((sum, d) => sum + (d.soul / 100) * SOUL_PER_100, 0);
+  }
+
+  function selectRank(rankKey) {
+    playKa();
+    currentRankKey = rankKey;
+    document.querySelectorAll('.rank-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.rank === rankKey);
+    });
+    challengeData = createEmptyChallenge();
+    currentStep = 0;
+    renderPhase1();
+    if (currentPhase === 2) renderPhase2();
+  }
+
+  function switchPhase(phaseNum) {
+    playDon();
+    currentPhase = phaseNum;
+    document.getElementById('tabPhase1').classList.toggle('active', phaseNum === 1);
+    document.getElementById('tabPhase2').classList.toggle('active', phaseNum === 2);
+    document.getElementById('tabPhase3').classList.toggle('active', phaseNum === 3);
+
+    document.getElementById('phase1Panel').classList.toggle('hidden', phaseNum !== 1);
+    document.getElementById('phase2Panel').classList.toggle('hidden', phaseNum !== 2);
+    document.getElementById('phase3Panel').classList.toggle('hidden', phaseNum !== 3);
+
+    if (phaseNum === 1) renderPhase1();
+    if (phaseNum === 2) renderPhase2();
+    if (phaseNum === 3) renderHistory();
+  }
+
+  function resetCurrentChallenge() {
+    playKa();
+    challengeData = createEmptyChallenge();
+    currentStep = 0;
+    if (currentPhase === 2) renderPhase2();
+  }
+
+  function renderPhase1() {
+    const data = rankConfigs[currentRankKey];
+    document.getElementById('p1RankTitle').textContent = data.name;
+
+    const grid = document.getElementById('setupSongsGrid');
+    grid.innerHTML = '';
+
+    data.songs.forEach((song, idx) => {
+      let starOptions = '';
+      for (let s = 1; s <= 10; s++) {
+        starOptions += `<option value="${s}" ${song.stars === s ? 'selected' : ''}>★${s}</option>`;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'song-setup-card';
+      card.innerHTML = `
+        <div class="song-setup-top">
+          <span class="song-num-label">第${idx + 1}曲目</span>
+          <span class="oni-badge">👹 おに</span>
+        </div>
+        <div class="form-group">
+          <label>課題曲名</label>
+          <input type="text" class="form-control" id="setupSongTitle${idx}" value="${escapeHtml(song.title)}" placeholder="曲名を入力..." onchange="saveSetupFromInputs()">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>レベル（★1〜★10）</label>
+          <select class="form-control" id="setupSongStars${idx}" onchange="saveSetupFromInputs()">
+            ${starOptions}
+          </select>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    document.getElementById('condSoulRed').value = data.cond.soulRed;
+    document.getElementById('condSoulGold').value = data.cond.soulGold;
+    document.getElementById('condKaRed').value = data.cond.kaRed;
+    document.getElementById('condKaGold').value = data.cond.kaGold;
+    document.getElementById('condFukaRed').value = data.cond.fukaRed;
+    document.getElementById('condFukaGold').value = data.cond.fukaGold;
+  }
+
+  function saveSetupFromInputs() {
+    const data = rankConfigs[currentRankKey];
+    for (let i = 0; i < 3; i++) {
+      const titleEl = document.getElementById(`setupSongTitle${i}`);
+      const starsEl = document.getElementById(`setupSongStars${i}`);
+      if (titleEl && starsEl) {
+        data.songs[i].title = titleEl.value.trim() || `課題曲${i + 1}`;
+        data.songs[i].stars = parseInt(starsEl.value, 10) || 7;
+      }
+    }
+    data.cond.soulRed = Math.max(1, Math.min(105, parseFloat(document.getElementById('condSoulRed').value) || 70));
+    data.cond.soulGold = Math.max(1, Math.min(105, parseFloat(document.getElementById('condSoulGold').value) || 95));
+    data.cond.kaRed = Math.max(1, parseInt(document.getElementById('condKaRed').value, 10) || 80);
+    data.cond.kaGold = Math.max(1, parseInt(document.getElementById('condKaGold').value, 10) || 45);
+    data.cond.fukaRed = Math.max(1, parseInt(document.getElementById('condFukaRed').value, 10) || 15);
+    data.cond.fukaGold = Math.max(1, parseInt(document.getElementById('condFukaGold').value, 10) || 6);
+    saveConfigs();
+  }
+
+  function startChallengePhase() {
+    saveSetupFromInputs();
+    currentStep = 0;
+    switchPhase(2);
+  }
+
+  function renderPhase2() {
+    const data = rankConfigs[currentRankKey];
+    document.getElementById('p2RankTitle').textContent = data.name;
+
+    for (let i = 0; i < 3; i++) {
+      const tab = document.getElementById(`stepTab${i}`);
+      tab.classList.toggle('active', i === currentStep);
+      tab.classList.toggle('done', challengeData[i].touched);
+      document.getElementById(`stepTabName${i}`).textContent = data.songs[i].title;
+    }
+
+    const curSong = data.songs[currentStep];
+    document.getElementById('currentSongStepLabel').textContent = `第${currentStep + 1}曲目 挑戦中（全3曲）`;
+    document.getElementById('currentSongTitle').textContent = curSong.title;
+    document.getElementById('currentSongStars').textContent = `★${curSong.stars}`;
+
+    const curInput = challengeData[currentStep];
+    document.getElementById('inputSoulRange').value = curInput.soul;
+    document.getElementById('inputSoulNum').value = curInput.soul;
+    document.getElementById('inputScore').value = curInput.score;
+    document.getElementById('inputRyo').value = curInput.ryo;
+    document.getElementById('inputKa').value = curInput.ka;
+    document.getElementById('inputFuka').value = curInput.fuka;
+    document.getElementById('inputRenda').value = curInput.renda;
+
+    document.getElementById('btnPrevSong').disabled = (currentStep === 0);
+    if (currentStep < 2) {
+      document.getElementById('btnNextSong').classList.remove('hidden');
+      document.getElementById('btnFinalJudge').classList.add('hidden');
+    } else {
+      document.getElementById('btnNextSong').classList.add('hidden');
+      document.getElementById('btnFinalJudge').classList.remove('hidden');
+    }
+
+    updateGaugesAndStatus();
+  }
+
+  function goToSongStep(stepIdx) {
+    if (stepIdx < 0 || stepIdx > 2) return;
+    playKa();
+    currentStep = stepIdx;
+    renderPhase2();
+  }
+
+  function syncSoulInput(source) {
+    const rangeEl = document.getElementById('inputSoulRange');
+    const numEl = document.getElementById('inputSoulNum');
+    let val = source === 'range' ? parseInt(rangeEl.value, 10) : parseInt(numEl.value, 10);
+    if (isNaN(val)) val = 0;
+    val = Math.max(0, Math.min(100, val));
+    rangeEl.value = val;
+    numEl.value = val;
+    onSongDataChange();
+  }
+
+  function onSongDataChange() {
+    const cur = challengeData[currentStep];
+    cur.soul = Math.max(0, Math.min(100, parseInt(document.getElementById('inputSoulNum').value, 10) || 0));
+    cur.score = Math.max(0, parseInt(document.getElementById('inputScore').value, 10) || 0);
+    cur.ryo = Math.max(0, parseInt(document.getElementById('inputRyo').value, 10) || 0);
+    cur.ka = Math.max(0, parseInt(document.getElementById('inputKa').value, 10) || 0);
+    cur.fuka = Math.max(0, parseInt(document.getElementById('inputFuka').value, 10) || 0);
+    cur.renda = Math.max(0, parseInt(document.getElementById('inputRenda').value, 10) || 0);
+    cur.touched = true;
+
+    document.getElementById(`stepTab${currentStep}`).classList.add('done');
+    updateGaugesAndStatus();
+  }
+
+  function updateGaugesAndStatus() {
+    const cond = rankConfigs[currentRankKey].cond;
+    const curSoul = challengeData[currentStep].soul;
+    const curGain = (curSoul / 100) * SOUL_PER_100;
+    document.getElementById('soulGainPreview').textContent = `全体へ +${curGain.toFixed(1)}% 進行`;
+
+    const totalSoulProgress = calcTotalSoulProgress();
+    const totalKa = challengeData.reduce((sum, d) => sum + d.ka, 0);
+    const totalFuka = challengeData.reduce((sum, d) => sum + d.fuka, 0);
+
+    document.getElementById('lblRuleSoul').textContent = `赤:${cond.soulRed}%以上 / 金:${cond.soulGold}%以上`;
+    document.getElementById('lblRuleKa').textContent = `赤:${cond.kaRed}未満 / 金:${cond.kaGold}未満`;
+    document.getElementById('lblRuleFuka').textContent = `赤:${cond.fukaRed}未満 / 金:${cond.fukaGold}未満`;
+
+    // 1. 全体魂ゲージ（最大105%スケールで表示、バー幅は100%上限）
+    document.getElementById('valSoulNow').textContent = `${totalSoulProgress.toFixed(1)}%`;
+    const soulScaleMax = 105;
+    document.getElementById('markSoulGold').style.left = `${Math.min(100, (cond.soulGold / soulScaleMax) * 100)}%`;
+    const barSoul = document.getElementById('barSoul');
+    barSoul.style.width = `${Math.min(100, (totalSoulProgress / soulScaleMax) * 100)}%`;
+    barSoul.classList.toggle('gold-clear', totalSoulProgress >= cond.soulGold);
+
+    const pillSoul = document.getElementById('pillSoul');
+    if (totalSoulProgress >= cond.soulGold) {
+      pillSoul.textContent = '金合格圏';
+      pillSoul.className = 'status-pill pill-gold';
+    } else if (totalSoulProgress >= cond.soulRed) {
+      pillSoul.textContent = '赤合格圏';
+      pillSoul.className = 'status-pill pill-red';
+    } else {
+      pillSoul.textContent = '未達';
+      pillSoul.className = 'status-pill pill-fail';
+    }
+
+    // 2. 可の数（減算方式）
+    const kaRemain = cond.kaRed - totalKa;
+    const kaRatio = Math.max(0, Math.min(100, (kaRemain / cond.kaRed) * 100));
+    const kaGoldThresholdPct = Math.max(0, Math.min(100, ((cond.kaRed - cond.kaGold) / cond.kaRed) * 100));
+
+    document.getElementById('valKaRemain').textContent = kaRemain > 0
+      ? `残り許容: ${kaRemain} 個 (現在 ${totalKa})`
+      : `上限超過！ (${totalKa} / ${cond.kaRed}未満)`;
+    document.getElementById('markKaGold').style.left = `${kaGoldThresholdPct}%`;
+
+    const barKa = document.getElementById('barKa');
+    barKa.style.width = `${kaRatio}%`;
+    barKa.className = 'gauge-bar-fill ' + (
+      kaRemain <= 0 ? 'fill-sub-dead' :
+      totalKa < cond.kaGold ? 'fill-sub-safe' :
+      kaRatio > 25 ? 'fill-sub-warn' : 'fill-sub-danger'
+    );
+
+    const pillKa = document.getElementById('pillKa');
+    if (totalKa < cond.kaGold) {
+      pillKa.textContent = '金合格圏';
+      pillKa.className = 'status-pill pill-gold';
+    } else if (totalKa < cond.kaRed) {
+      pillKa.textContent = '赤合格圏';
+      pillKa.className = 'status-pill pill-red';
+    } else {
+      pillKa.textContent = '不合格';
+      pillKa.className = 'status-pill pill-fail';
+    }
+
+    // 3. 不可の数（減算方式）
+    const fukaRemain = cond.fukaRed - totalFuka;
+    const fukaRatio = Math.max(0, Math.min(100, (fukaRemain / cond.fukaRed) * 100));
+    const fukaGoldThresholdPct = Math.max(0, Math.min(100, ((cond.fukaRed - cond.fukaGold) / cond.fukaRed) * 100));
+
+    document.getElementById('valFukaRemain').textContent = fukaRemain > 0
+      ? `残り許容: ${fukaRemain} 個 (現在 ${totalFuka})`
+      : `上限超過！ (${totalFuka} / ${cond.fukaRed}未満)`;
+    document.getElementById('markFukaGold').style.left = `${fukaGoldThresholdPct}%`;
+
+    const barFuka = document.getElementById('barFuka');
+    barFuka.style.width = `${fukaRatio}%`;
+    barFuka.className = 'gauge-bar-fill ' + (
+      fukaRemain <= 0 ? 'fill-sub-dead' :
+      totalFuka < cond.fukaGold ? 'fill-sub-safe' :
+      fukaRatio > 30 ? 'fill-sub-warn' : 'fill-sub-danger'
+    );
+
+    const pillFuka = document.getElementById('pillFuka');
+    if (totalFuka < cond.fukaGold) {
+      pillFuka.textContent = '金合格圏';
+      pillFuka.className = 'status-pill pill-gold';
+    } else if (totalFuka < cond.fukaRed) {
+      pillFuka.textContent = '赤合格圏';
+      pillFuka.className = 'status-pill pill-red';
+    } else {
+      pillFuka.textContent = '不合格';
+      pillFuka.className = 'status-pill pill-fail';
+    }
+
+    const isDead = (totalKa >= cond.kaRed) || (totalFuka >= cond.fukaRed);
+    document.getElementById('monitorPanel').classList.toggle('cracked', isDead);
+
+    const overallBadge = document.getElementById('liveOverallBadge');
+    if (isDead) {
+      overallBadge.textContent = '不合格確定';
+      overallBadge.className = 'status-pill pill-fail';
+    } else if (
+      totalSoulProgress >= cond.soulGold &&
+      totalKa < cond.kaGold &&
+      totalFuka < cond.fukaGold
+    ) {
+      overallBadge.textContent = '金合格ライン！';
+      overallBadge.className = 'status-pill pill-gold';
+    } else if (
+      totalSoulProgress >= cond.soulRed &&
+      totalKa < cond.kaRed &&
+      totalFuka < cond.fukaRed
+    ) {
+      overallBadge.textContent = '赤合格ライン！';
+      overallBadge.className = 'status-pill pill-red';
+    } else {
+      overallBadge.textContent = '挑戦中';
+      overallBadge.className = 'status-pill pill-red';
+    }
+  }
+
+  function executeFinalJudge() {
+    const rankObj = rankConfigs[currentRankKey];
+    const cond = rankObj.cond;
+
+    const totalSoulProgress = calcTotalSoulProgress();
+    const totalRyo = challengeData.reduce((s, d) => s + d.ryo, 0);
+    const totalKa = challengeData.reduce((s, d) => s + d.ka, 0);
+    const totalFuka = challengeData.reduce((s, d) => s + d.fuka, 0);
+    const totalRenda = challengeData.reduce((s, d) => s + d.renda, 0);
+
+    const passRed = (
+      totalSoulProgress >= cond.soulRed &&
+      totalKa < cond.kaRed &&
+      totalFuka < cond.fukaRed
+    );
+
+    const passGold = passRed && (
+      totalSoulProgress >= cond.soulGold &&
+      totalKa < cond.kaGold &&
+      totalFuka < cond.fukaGold
+    );
+
+    let resultType = 'fail';
+    let resultLabel = '不合格';
+    if (passGold) {
+      resultType = 'gold';
+      resultLabel = '金合格';
+    } else if (passRed) {
+      resultType = 'red';
+      resultLabel = '合格';
+    }
+
+    document.getElementById('modalRankTitle').textContent = `${rankObj.name}（おに） 段位認定結果`;
+    const stampEl = document.getElementById('modalStamp');
+    stampEl.textContent = resultLabel;
+    stampEl.className = `stamp-box stamp-${resultType}`;
+
+    document.getElementById('modalSummary').innerHTML = `
+      <div><strong>課題曲：</strong>① ${escapeHtml(rankObj.songs[0].title)} / ② ${escapeHtml(rankObj.songs[1].title)} / ③ ${escapeHtml(rankObj.songs[2].title)}</div>
+      <div><strong>全体魂ゲージ：</strong>${totalSoulProgress.toFixed(1)}% （赤基準: ${cond.soulRed}%以上 / 金基準: ${cond.soulGold}%以上）</div>
+      <div><strong>判定内訳：</strong>良 ${totalRyo} / 可 ${totalKa}（上限${cond.kaRed}未満） / 不可 ${totalFuka}（上限${cond.fukaRed}未満） / 連打 ${totalRenda}</div>
+    `;
+
+    document.getElementById('resultModal').classList.add('show');
+    setTimeout(() => {
+      stampEl.classList.add('stamped');
+      playJudgeFanfare(resultType);
+    }, 120);
+
+    const nowStr = new Date().toLocaleString('ja-JP', {
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+    historyLogs.unshift({
+      date: nowStr,
+      rankName: rankObj.name,
+      resultType,
+      resultLabel,
+      totalSoul: totalSoulProgress.toFixed(1),
+      ryo: totalRyo,
+      ka: totalKa,
+      fuka: totalFuka
+    });
+    localStorage.setItem('taiko_dojo_history_v4', JSON.stringify(historyLogs));
+  }
+
+  function closeResultModal() {
+    document.getElementById('resultModal').classList.remove('show');
+    document.getElementById('modalStamp').classList.remove('stamped');
+  }
+
+  function renderHistory() {
+    const tbody = document.getElementById('historyTableBody');
+    if (historyLogs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 24px;">まだ挑戦履歴がありません。</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = historyLogs.map(item => {
+      const badgeClass = item.resultType === 'gold' ? 'pill-gold' : item.resultType === 'red' ? 'pill-red' : 'pill-fail';
+      return `
+        <tr>
+          <td>${escapeHtml(item.date)}</td>
+          <td><strong>${escapeHtml(item.rankName)}</strong>（おに）</td>
+          <td><span class="status-pill ${badgeClass}">${escapeHtml(item.resultLabel)}</span></td>
+          <td>${item.totalSoul}%</td>
+          <td>良:${item.ryo} / 可:${item.ka} / 不可:${item.fuka}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function clearHistory() {
+    if (!confirm('過去の挑戦履歴をすべて削除しますか？')) return;
+    historyLogs = [];
+    localStorage.setItem('taiko_dojo_history_v4', JSON.stringify(historyLogs));
+    renderHistory();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  renderPhase1();
+</script>
+</body>
+</html>
